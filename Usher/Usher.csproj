@@ -1,0 +1,10 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- A library that plugins reference, not a plugin: there is no manifest to pack. -->
+    <Use_DalamudPackager>false</Use_DalamudPackager>
+  </PropertyGroup>
+
+</Project>
