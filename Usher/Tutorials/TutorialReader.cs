@@ -35,6 +35,7 @@ internal static class TutorialReader
             return new(fileName, null, ["It is empty."]);
         }
 
-        return new(fileName, tutorial, []);
+        var problems = TutorialRules.BrokenBy(tutorial);
+        return new(fileName, problems.Count == 0 ? tutorial : null, problems);
     }
 }
