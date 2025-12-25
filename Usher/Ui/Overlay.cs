@@ -1,0 +1,42 @@
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
+using Usher.Finding;
+using Usher.Layout;
+
+namespace Usher.Ui;
+
+// Drawn on the foreground list, which is above every window and takes no input: the player can still click whatever
+// is under the shade, the target most of all.
+internal sealed class Overlay(Runner runner)
+{
+    private const float RoomRoundTheTarget = 5f;
+
+    public void Draw()
+    {
+        if (runner.Running is null)
+        {
+            return;
+        }
+
+        var viewport = ImGuiHelpers.MainViewport;
+        var screen = Box.At(viewport.Pos, viewport.Size);
+        var sighting = runner.Sighting;
+        if (sighting.Box is not { } target)
+        {
+            return;
+        }
+
+        var scale = ImGuiHelpers.GlobalScale;
+        var canvas = ImGui.GetForegroundDrawList(viewport);
+        var lit = target.Grown(RoomRoundTheTarget * scale).Within(screen);
+        foreach (var shade in Dimming.Around(screen, lit))
+        {
+            canvas.AddRectFilled(shade.Min, shade.Max, Ink.Packed(Ink.Shade));
+        }
+
+        // A place that is only a hint is drawn paler, so it doesn't claim more than is known.
+        var pulse = 0.5f + (0.5f * MathF.Sin((float)ImGui.GetTime() * 4f));
+        var colour = sighting.Certainty == Certainty.Hint ? Ink.Soft : Ink.Accent;
+        canvas.AddRect(lit.Min, lit.Max, Ink.Packed(colour, 0.55f + (0.45f * pulse)), 6f * scale, ImDrawFlags.None, (2f + pulse) * scale);
+    }
+}

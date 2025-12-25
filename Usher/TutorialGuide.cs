@@ -1,4 +1,5 @@
 using Usher.Storage;
+using Usher.Ui;
 
 namespace Usher;
 
@@ -8,12 +9,15 @@ public sealed class TutorialGuide : IDisposable
     private readonly Action<string> log;
     private readonly TutorialLibrary library;
     private readonly Runner runner;
+    private readonly Overlay overlay;
+    private string? fault;
 
     public TutorialGuide(GuideOptions options)
     {
         log = options.Log ?? (_ => { });
         library = new TutorialLibrary(options.Folders, log);
         runner = new Runner(library);
+        overlay = new Overlay(runner);
         library.Reload();
     }
 
@@ -30,6 +34,26 @@ public sealed class TutorialGuide : IDisposable
     public void Stop() => runner.Stop();
 
     public void Reload() => library.Reload();
+
+    // Once a frame, from the plugin's own UiBuilder.Draw. A fault here stops the tutorial instead of reaching Dalamud.
+    public void Draw()
+    {
+        try
+        {
+            runner.Look();
+            overlay.Draw();
+        }
+        catch (Exception failure)
+        {
+            if (fault != failure.Message)
+            {
+                log($"Usher stopped the tutorial because it could not be drawn. {failure}");
+            }
+
+            fault = failure.Message;
+            runner.Stop();
+        }
+    }
 
     public void Dispose() => runner.Stop();
 }
