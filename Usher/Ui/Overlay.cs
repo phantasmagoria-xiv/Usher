@@ -7,13 +7,13 @@ namespace Usher.Ui;
 
 // Drawn on the foreground list, which is above every window and takes no input: the player can still click whatever
 // is under the shade, the target most of all.
-internal sealed class Overlay(Runner runner)
+internal sealed class Overlay(Runner runner, CalloutCard card)
 {
     private const float RoomRoundTheTarget = 5f;
 
     public void Draw()
     {
-        if (runner.Running is null)
+        if (runner.Running is not { } running)
         {
             return;
         }
@@ -21,6 +21,7 @@ internal sealed class Overlay(Runner runner)
         var viewport = ImGuiHelpers.MainViewport;
         var screen = Box.At(viewport.Pos, viewport.Size);
         var sighting = runner.Sighting;
+        card.Draw(running, sighting, screen);
         if (sighting.Box is not { } target)
         {
             return;
@@ -29,7 +30,7 @@ internal sealed class Overlay(Runner runner)
         var scale = ImGuiHelpers.GlobalScale;
         var canvas = ImGui.GetForegroundDrawList(viewport);
         var lit = target.Grown(RoomRoundTheTarget * scale).Within(screen);
-        foreach (var shade in Dimming.Around(screen, lit))
+        foreach (var shade in Dimming.Around(screen, lit, card.Box))
         {
             canvas.AddRectFilled(shade.Min, shade.Max, Ink.Packed(Ink.Shade));
         }

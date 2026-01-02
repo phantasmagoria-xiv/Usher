@@ -17,7 +17,7 @@ public sealed class TutorialGuide : IDisposable
         log = options.Log ?? (_ => { });
         library = new TutorialLibrary(options.Folders, log);
         runner = new Runner(library);
-        overlay = new Overlay(runner);
+        overlay = new Overlay(runner, new CalloutCard(options.Name, runner));
         library.Reload();
     }
 
