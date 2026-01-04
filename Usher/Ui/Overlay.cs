@@ -10,6 +10,8 @@ namespace Usher.Ui;
 internal sealed class Overlay(Runner runner, CalloutCard card)
 {
     private const float RoomRoundTheTarget = 5f;
+    private const float ArrowLength = 14f;
+    private const float ArrowTravel = 7f;
 
     public void Draw()
     {
@@ -21,7 +23,7 @@ internal sealed class Overlay(Runner runner, CalloutCard card)
         var viewport = ImGuiHelpers.MainViewport;
         var screen = Box.At(viewport.Pos, viewport.Size);
         var sighting = runner.Sighting;
-        card.Draw(running, sighting, screen);
+        var placed = card.Draw(running, sighting, screen);
         if (sighting.Box is not { } target)
         {
             return;
@@ -39,5 +41,9 @@ internal sealed class Overlay(Runner runner, CalloutCard card)
         var pulse = 0.5f + (0.5f * MathF.Sin((float)ImGui.GetTime() * 4f));
         var colour = sighting.Certainty == Certainty.Hint ? Ink.Soft : Ink.Accent;
         canvas.AddRect(lit.Min, lit.Max, Ink.Packed(colour, 0.55f + (0.45f * pulse)), 6f * scale, ImDrawFlags.None, (2f + pulse) * scale);
+        if (Arrow.Towards(lit, placed.Side, ArrowLength * scale, (3f + (ArrowTravel * pulse)) * scale) is { } arrow)
+        {
+            canvas.AddTriangleFilled(arrow.Tip, arrow.Left, arrow.Right, Ink.Packed(colour));
+        }
     }
 }
