@@ -59,6 +59,12 @@ internal sealed class CalloutCard(string name, Runner runner)
             ImGui.TextUnformatted(step.Body);
         }
 
+        if (sighting.Missing is { } missing)
+        {
+            ImGui.Spacing();
+            ImGui.TextColored(Ink.Caution, missing);
+        }
+
         ImGui.PopTextWrapPos();
         ImGui.Spacing();
         ImGui.Separator();
