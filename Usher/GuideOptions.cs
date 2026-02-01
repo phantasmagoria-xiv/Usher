@@ -10,6 +10,9 @@ public sealed class GuideOptions
     // same id.
     public IReadOnlyList<string> Folders { get; init; } = [];
 
+    // Where finished tutorials and the step the player stopped on are kept. Left out, nothing is remembered.
+    public string? ProgressFile { get; init; }
+
     // Told about files that can't be read and faults while drawing.
     public Action<string>? Log { get; init; }
 }

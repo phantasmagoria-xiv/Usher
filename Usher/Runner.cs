@@ -5,7 +5,7 @@ using Usher.Tutorials;
 namespace Usher;
 
 // The tutorial being shown, if any: which step it is on, where that step's target is this frame, and when to move on.
-internal sealed class Runner(TutorialLibrary library)
+internal sealed class Runner(TutorialLibrary library, ProgressStore progress)
 {
     private readonly TargetFinder finder = new();
     private Signals? atStart;
@@ -17,14 +17,14 @@ internal sealed class Runner(TutorialLibrary library)
     // True while the step will move on by itself once the player does what it asks.
     public bool Waits => Running is { } running && atStart is { } then && AdvanceRules.Waits(running.Step.Advance.On, then);
 
-    public bool Start(string id)
+    public bool Start(string id, bool whereLeft = false)
     {
         if (library.Catalogue.Find(id) is not { } tutorial)
         {
             return false;
         }
 
-        Show(Progression.Begin(tutorial));
+        Show(Progression.Begin(tutorial, whereLeft ? progress.Current.StopOf(tutorial.Id) ?? 0 : 0));
         return true;
     }
 
@@ -43,6 +43,7 @@ internal sealed class Runner(TutorialLibrary library)
         }
         else
         {
+            progress.Keep(progress.Current.Finishing(running.Tutorial.Id));
             Stop();
         }
     }
@@ -79,5 +80,6 @@ internal sealed class Runner(TutorialLibrary library)
         Running = step;
         Sighting = Sighting.Nowhere;
         atStart = null;
+        progress.Keep(progress.Current.Reaching(step.Tutorial.Id, step.Index));
     }
 }

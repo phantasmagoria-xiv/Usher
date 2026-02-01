@@ -8,6 +8,7 @@ public sealed class TutorialGuide : IDisposable
 {
     private readonly Action<string> log;
     private readonly TutorialLibrary library;
+    private readonly ProgressStore progress;
     private readonly Runner runner;
     private readonly Overlay overlay;
     private string? fault;
@@ -16,7 +17,8 @@ public sealed class TutorialGuide : IDisposable
     {
         log = options.Log ?? (_ => { });
         library = new TutorialLibrary(options.Folders, log);
-        runner = new Runner(library);
+        progress = new ProgressStore(options.ProgressFile, log);
+        runner = new Runner(library, progress);
         overlay = new Overlay(runner, new CalloutCard(options.Name, runner));
         library.Reload();
     }
@@ -34,6 +36,8 @@ public sealed class TutorialGuide : IDisposable
     public void Stop() => runner.Stop();
 
     public void Reload() => library.Reload();
+
+    public bool IsFinished(string id) => progress.Current.HasFinished(id);
 
     // Once a frame, from the plugin's own UiBuilder.Draw. A fault here stops the tutorial instead of reaching Dalamud.
     public void Draw()
