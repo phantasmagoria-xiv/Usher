@@ -11,6 +11,7 @@ public sealed class TutorialGuide : IDisposable
     private readonly ProgressStore progress;
     private readonly Runner runner;
     private readonly Overlay overlay;
+    private readonly TutorialList list;
     private string? fault;
 
     public TutorialGuide(GuideOptions options)
@@ -20,6 +21,7 @@ public sealed class TutorialGuide : IDisposable
         progress = new ProgressStore(options.ProgressFile, log);
         runner = new Runner(library, progress);
         overlay = new Overlay(runner, new CalloutCard(options.Name, runner));
+        list = new TutorialList(library, progress, runner);
         library.Reload();
     }
 
@@ -58,6 +60,9 @@ public sealed class TutorialGuide : IDisposable
             runner.Stop();
         }
     }
+
+    // The tutorials with their Start buttons, to go inside a window the plugin has already begun.
+    public void DrawList() => list.Draw();
 
     public void Dispose() => runner.Stop();
 }
