@@ -65,6 +65,12 @@ internal sealed class CalloutCard(string name, Runner runner)
             ImGui.TextColored(Ink.Caution, missing);
         }
 
+        if (runner.Waits)
+        {
+            ImGui.Spacing();
+            ImGui.TextColored(Ink.Muted, "This step moves on by itself once you've done it.");
+        }
+
         ImGui.PopTextWrapPos();
         ImGui.Spacing();
         ImGui.Separator();
@@ -75,7 +81,7 @@ internal sealed class CalloutCard(string name, Runner runner)
 
     private void DrawButtons(Progression running, float scale)
     {
-        var next = running.IsLast ? "Done" : "Next";
+        var next = running.IsLast ? "Done" : runner.Waits ? "Skip" : "Next";
         var style = ImGui.GetStyle();
         var width = Width("Back") + Width(next) + Width("Stop") + (style.ItemSpacing.X * 2f);
         ImGui.SameLine(MathF.Max(ImGui.GetCursorPosX(), style.WindowPadding.X + (TextWidth * scale) - width));

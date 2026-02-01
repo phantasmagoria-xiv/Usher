@@ -8,10 +8,14 @@ namespace Usher;
 internal sealed class Runner(TutorialLibrary library)
 {
     private readonly TargetFinder finder = new();
+    private Signals? atStart;
 
     public Progression? Running { get; private set; }
 
     public Sighting Sighting { get; private set; }
+
+    // True while the step will move on by itself once the player does what it asks.
+    public bool Waits => Running is { } running && atStart is { } then && AdvanceRules.Waits(running.Step.Advance.On, then);
 
     public bool Start(string id)
     {
@@ -61,11 +65,19 @@ internal sealed class Runner(TutorialLibrary library)
 
         var step = running.Step;
         Sighting = step.Target is { } target ? finder.Find(target) : Sighting.Nowhere;
+        var watched = step.Advance.Window ?? step.Target?.Window;
+        var now = new Signals(watched is not null && TargetFinder.IsShown(watched), Sighting.IsSelected, false);
+        atStart ??= now with { Clicked = false };
+        if (AdvanceRules.ShouldAdvance(step.Advance.On, atStart.Value, now))
+        {
+            Next();
+        }
     }
 
     private void Show(Progression step)
     {
         Running = step;
         Sighting = Sighting.Nowhere;
+        atStart = null;
     }
 }

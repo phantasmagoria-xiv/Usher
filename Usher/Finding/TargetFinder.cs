@@ -31,4 +31,6 @@ internal sealed class TargetFinder
             _ => Sighting.At(target.Part == WindowPart.TitleBar ? WindowFinder.TitleBarOf(within) : WindowFinder.BoxOf(within)),
         };
     }
+
+    public static bool IsShown(string window) => WindowFinder.IsShown(WindowFinder.Named(window));
 }
