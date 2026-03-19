@@ -28,6 +28,7 @@ internal sealed class TargetFinder
 
         return target.Kind switch
         {
+            TargetKind.Tab => TabFinder.Find(target, within),
             _ => Sighting.At(target.Part == WindowPart.TitleBar ? WindowFinder.TitleBarOf(within) : WindowFinder.BoxOf(within)),
         };
     }
