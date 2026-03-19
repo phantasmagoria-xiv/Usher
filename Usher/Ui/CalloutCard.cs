@@ -64,6 +64,11 @@ internal sealed class CalloutCard(string name, Runner runner)
             ImGui.Spacing();
             ImGui.TextColored(Ink.Caution, missing);
         }
+        else if (sighting.Certainty == Certainty.Hint && step.Target is { Kind: TargetKind.Item, Region: null })
+        {
+            ImGui.Spacing();
+            ImGui.TextColored(Ink.Muted, "It's somewhere in the lit area. Point at it and Usher will find it.");
+        }
 
         if (runner.Waits)
         {

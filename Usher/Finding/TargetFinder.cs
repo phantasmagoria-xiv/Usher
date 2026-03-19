@@ -5,6 +5,8 @@ namespace Usher.Finding;
 
 internal sealed class TargetFinder
 {
+    private readonly ItemFinder items = new();
+
     public Sighting Find(Target target)
     {
         var window = WindowFinder.Named(target.Window);
@@ -29,6 +31,7 @@ internal sealed class TargetFinder
         return target.Kind switch
         {
             TargetKind.Tab => TabFinder.Find(target, within),
+            TargetKind.Item => items.Find(target, within),
             _ => Sighting.At(target.Part == WindowPart.TitleBar ? WindowFinder.TitleBarOf(within) : WindowFinder.BoxOf(within)),
         };
     }

@@ -8,6 +8,7 @@ namespace Usher;
 internal sealed class Runner(TutorialLibrary library, ProgressStore progress)
 {
     private readonly TargetFinder finder = new();
+    private readonly ClickWatch clicks = new();
     private Signals? atStart;
 
     public Progression? Running { get; private set; }
@@ -67,7 +68,7 @@ internal sealed class Runner(TutorialLibrary library, ProgressStore progress)
         var step = running.Step;
         Sighting = step.Target is { } target ? finder.Find(target) : Sighting.Nowhere;
         var watched = step.Advance.Window ?? step.Target?.Window;
-        var now = new Signals(watched is not null && TargetFinder.IsShown(watched), Sighting.IsSelected, false);
+        var now = new Signals(watched is not null && TargetFinder.IsShown(watched), Sighting.IsSelected, clicks.Clicked(Sighting));
         atStart ??= now with { Clicked = false };
         if (AdvanceRules.ShouldAdvance(step.Advance.On, atStart.Value, now))
         {
@@ -80,6 +81,7 @@ internal sealed class Runner(TutorialLibrary library, ProgressStore progress)
         Running = step;
         Sighting = Sighting.Nowhere;
         atStart = null;
+        clicks.Forget();
         progress.Keep(progress.Current.Reaching(step.Tutorial.Id, step.Index));
     }
 }
