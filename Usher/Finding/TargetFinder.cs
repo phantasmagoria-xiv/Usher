@@ -1,4 +1,6 @@
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
+using Usher.Layout;
 using Usher.Tutorials;
 
 namespace Usher.Finding;
@@ -32,6 +34,8 @@ internal sealed class TargetFinder
         {
             TargetKind.Tab => TabFinder.Find(target, within),
             TargetKind.Item => items.Find(target, within),
+            TargetKind.Region when target.Region is { } region =>
+                Sighting.At(RegionMaths.Place(WindowFinder.BoxOf(within), region, ImGuiHelpers.GlobalScale), Certainty.Hint),
             _ => Sighting.At(target.Part == WindowPart.TitleBar ? WindowFinder.TitleBarOf(within) : WindowFinder.BoxOf(within)),
         };
     }

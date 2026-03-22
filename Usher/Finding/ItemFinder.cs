@@ -24,7 +24,8 @@ internal sealed class ItemFinder
             return Sighting.At(box, memory.IsExact ? Certainty.Exact : Certainty.Learned, id);
         }
 
-        return Sighting.At(WindowFinder.BoxOf(within), Certainty.Hint, id);
+        var room = WindowFinder.BoxOf(within);
+        return Sighting.At(target.Region is { } hint ? RegionMaths.Place(room, hint, ImGuiHelpers.GlobalScale) : room, Certainty.Hint, id);
     }
 
     private void Watch(uint id)
