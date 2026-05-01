@@ -6,7 +6,7 @@ using Usher.Tutorials;
 namespace Usher.Ui;
 
 // A ready-made list for a host to draw inside a window of its own.
-internal sealed class TutorialList(TutorialLibrary library, ProgressStore progress, Runner runner)
+internal sealed class TutorialList(TutorialLibrary library, ProgressStore progress, Runner runner, Inspector inspector)
 {
     public void Draw()
     {
@@ -14,6 +14,18 @@ internal sealed class TutorialList(TutorialLibrary library, ProgressStore progre
         if (ImGui.Button("Reload"))
         {
             library.Reload();
+        }
+
+        ImGui.SameLine();
+        var inspecting = inspector.IsOn;
+        if (ImGui.Checkbox("Inspect", ref inspecting))
+        {
+            inspector.IsOn = inspecting;
+        }
+
+        if (ImGui.IsItemHovered())
+        {
+            ImGui.SetTooltip("For writing tutorial files: shows the window, tab and item ID under the mouse.");
         }
 
         if (runner.Running is { } running)

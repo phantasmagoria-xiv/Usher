@@ -11,6 +11,7 @@ public sealed class TutorialGuide : IDisposable
     private readonly ProgressStore progress;
     private readonly Runner runner;
     private readonly Overlay overlay;
+    private readonly Inspector inspector;
     private readonly TutorialList list;
     private string? fault;
 
@@ -21,7 +22,8 @@ public sealed class TutorialGuide : IDisposable
         progress = new ProgressStore(options.ProgressFile, log);
         runner = new Runner(library, progress);
         overlay = new Overlay(runner, new CalloutCard(options.Name, runner));
-        list = new TutorialList(library, progress, runner);
+        inspector = new Inspector(options.Name, runner);
+        list = new TutorialList(library, progress, runner, inspector);
         library.Reload();
     }
 
@@ -31,6 +33,13 @@ public sealed class TutorialGuide : IDisposable
     public IReadOnlyList<TutorialProblem> Problems => library.Catalogue.Problems;
 
     public bool IsRunning => runner.Running is not null;
+
+    // Shows what is under the mouse, for writing tutorial files.
+    public bool Inspecting
+    {
+        get => inspector.IsOn;
+        set => inspector.IsOn = value;
+    }
 
     // False when there is no tutorial with that id.
     public bool Start(string id) => runner.Start(id);
@@ -48,6 +57,7 @@ public sealed class TutorialGuide : IDisposable
         {
             runner.Look();
             overlay.Draw();
+            inspector.Draw();
         }
         catch (Exception failure)
         {

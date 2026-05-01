@@ -40,6 +40,26 @@ internal static unsafe class TabFinder
         return Sighting.Lacking($"Usher can't see a tab called \"{WindowFinder.TitleOf(label)}\" in that window just now.");
     }
 
+    // For the inspector: the label of the tab the point is on.
+    public static string? TabAt(Vector2 point)
+    {
+        foreach (var shown in ShownBars())
+        {
+            var tabBar = (ImGuiTabBar*)shown;
+            var tabs = tabBar->Tabs;
+            for (var index = 0; index < tabs.Size; index++)
+            {
+                var tab = tabs.Data + index;
+                if (IsShown(tab) && BoxOf(tabBar, tab).Contains(point))
+                {
+                    return NameOf(tabBar, tab);
+                }
+            }
+        }
+
+        return null;
+    }
+
     // The pool's map says which slots are in use; a slot that was given back holds rubbish.
     private static List<nint> ShownBars()
     {
