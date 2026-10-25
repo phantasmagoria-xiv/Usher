@@ -30,6 +30,7 @@ internal sealed record Catalogue(IReadOnlyList<Tutorial> Tutorials, IReadOnlyLis
         var tutorials = kept.Values
             .Select(file => file.Tutorial!)
             .OrderBy(tutorial => tutorial.Plugin, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(tutorial => tutorial.Order)
             .ThenBy(tutorial => tutorial.Title, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         return new(tutorials, problems);

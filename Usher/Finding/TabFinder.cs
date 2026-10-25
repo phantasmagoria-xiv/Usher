@@ -10,16 +10,16 @@ namespace Usher.Finding;
 // one kind of control whose rectangle can be read exactly without the other plugin's help.
 internal static unsafe class TabFinder
 {
-    public static Sighting Find(Target target, ImGuiWindowPtr within)
+    public static Sighting Find(Target target, ImGuiWindowPtr within, Box room)
     {
         var label = target.Tab ?? string.Empty;
         uint? wanted = target.Bar is { } bar ? Ids.Within(within.ID, [.. target.Path, bar]) : null;
-        var room = WindowFinder.BoxOf(within);
+        var inside = WindowFinder.BoxOf(within);
         foreach (var shown in ShownBars())
         {
             // Without the bar's ID, any bar drawn inside the window will do, as long as it has a tab with the label.
             var tabBar = (ImGuiTabBar*)shown;
-            if (wanted is { } id ? tabBar->ID != id : !room.Contains(BoxOf(tabBar).Centre))
+            if (wanted is { } id ? tabBar->ID != id : !inside.Contains(BoxOf(tabBar).Centre))
             {
                 continue;
             }
@@ -34,7 +34,7 @@ internal static unsafe class TabFinder
             var box = BoxOf(tabBar, tab);
             return box.IsEmpty
                 ? Sighting.Lacking($"The \"{WindowFinder.TitleOf(label)}\" tab has scrolled out of view. Scroll the tabs to bring it back.")
-                : Sighting.At(box, Certainty.Exact, tab->ID, tabBar->SelectedTabId == tab->ID);
+                : Sighting.At(box, room, Certainty.Exact, tab->ID, tabBar->SelectedTabId == tab->ID);
         }
 
         return Sighting.Lacking($"Usher can't see a tab called \"{WindowFinder.TitleOf(label)}\" in that window just now.");

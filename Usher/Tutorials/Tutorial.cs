@@ -6,6 +6,7 @@ internal enum TargetKind
     Tab,
     Item,
     Region,
+    Mark,
 }
 
 internal enum WindowPart
@@ -43,6 +44,7 @@ internal enum AdvanceOn
     WindowOpens,
     WindowCloses,
     TabSelected,
+    Found,
 }
 
 // One tutorial file. The names here are the names in the file.
@@ -56,6 +58,9 @@ internal sealed record Tutorial
 
     public string? Description { get; init; }
 
+    // Where it comes in the list among the plugin's tutorials, lowest first. Those with the same number go by title.
+    public int Order { get; init; }
+
     public IReadOnlyList<Step> Steps { get; init; } = [];
 }
 
@@ -67,6 +72,9 @@ internal sealed record Step
 
     // A step with no target only talks: the callout shows and nothing is pointed at.
     public Target? Target { get; init; }
+
+    // What the callout says when the target is not on screen, in place of Usher's own words for it.
+    public string? IfMissing { get; init; }
 
     public Placement Placement { get; init; }
 
@@ -96,6 +104,15 @@ internal sealed record Target
     public string? Id { get; init; }
 
     public Region? Region { get; init; }
+
+    // The name the host plugin gave a control by calling Mark after drawing it.
+    public string? Mark { get; init; }
+
+    // Looked for when this target can't be found: the same thing where another layout of the plugin puts it.
+    public Target? Or { get; init; }
+
+    // Said in the callout when this is the one that was found: what to do here to get to the real thing.
+    public string? Note { get; init; }
 }
 
 // Sizes and offsets are in pixels at 100% scale.

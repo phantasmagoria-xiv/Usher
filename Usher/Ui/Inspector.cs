@@ -7,7 +7,7 @@ using Usher.Tutorials;
 namespace Usher.Ui;
 
 // For whoever writes a tutorial file: what the mouse is over, in the words a target is written in.
-internal sealed class Inspector(string name, Runner runner)
+internal sealed class Inspector(string name, Runner runner, MarkBook marks)
 {
     private const ImGuiWindowFlags Flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoMove
         | ImGuiWindowFlags.NoSavedSettings | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoFocusOnAppearing
@@ -43,6 +43,11 @@ internal sealed class Inspector(string name, Runner runner)
             if (TabFinder.TabAt(mouse) is { } tab)
             {
                 Line("tab", tab);
+            }
+
+            foreach (var mark in marks.At(mouse))
+            {
+                Line("mark", mark);
             }
 
             Line("item id", context.HoveredId == 0 ? "none" : ItemId.Write(context.HoveredId));

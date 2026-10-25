@@ -19,7 +19,7 @@ internal static unsafe class WindowFinder
     public static string TitleOf(string name)
     {
         var cut = name.IndexOf("##", StringComparison.Ordinal);
-        return cut > 0 ? name[..cut] : name;
+        return cut > 0 ? name[..cut] : name.TrimStart('#');
     }
 
     // ImGui names a child window after its parent: "parent/name_1A2B3C4D". The eight digits depend on the ID stack

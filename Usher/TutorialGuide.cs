@@ -1,3 +1,4 @@
+using Usher.Finding;
 using Usher.Storage;
 using Usher.Ui;
 
@@ -9,6 +10,7 @@ public sealed class TutorialGuide : IDisposable
     private readonly Action<string> log;
     private readonly TutorialLibrary library;
     private readonly ProgressStore progress;
+    private readonly MarkBook marks = new();
     private readonly Runner runner;
     private readonly Overlay overlay;
     private readonly Inspector inspector;
@@ -20,9 +22,9 @@ public sealed class TutorialGuide : IDisposable
         log = options.Log ?? (_ => { });
         library = new TutorialLibrary(options.Folders, log);
         progress = new ProgressStore(options.ProgressFile, log);
-        runner = new Runner(library, progress);
+        runner = new Runner(library, progress, marks);
         overlay = new Overlay(runner, new CalloutCard(options.Name, runner));
-        inspector = new Inspector(options.Name, runner);
+        inspector = new Inspector(options.Name, runner, marks);
         list = new TutorialList(library, progress, runner, inspector);
         library.Reload();
     }
@@ -42,11 +44,20 @@ public sealed class TutorialGuide : IDisposable
     }
 
     // False when there is no tutorial with that id.
-    public bool Start(string id) => runner.Start(id);
+    public bool Start(string id)
+    {
+        // Marks are wanted from this frame on, not from the next time Draw comes round.
+        marks.IsWatching = true;
+        return runner.Start(id);
+    }
 
     public void Stop() => runner.Stop();
 
     public void Reload() => library.Reload();
+
+    // Optional. Called right after a control is drawn, it tells Usher exactly where that control is, and a tutorial
+    // can then point at it by this name. It does nothing while no tutorial is showing.
+    public void Mark(string name) => marks.Note(name);
 
     public bool IsFinished(string id) => progress.Current.HasFinished(id);
 
@@ -55,6 +66,7 @@ public sealed class TutorialGuide : IDisposable
     {
         try
         {
+            marks.IsWatching = IsRunning || Inspecting;
             runner.Look();
             overlay.Draw();
             inspector.Draw();

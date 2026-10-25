@@ -65,6 +65,9 @@ internal static class TutorialRules
             case AdvanceOn.Click when step.Target is null:
                 yield return "it advances on a click, so it needs a \"target\" to be clicked.";
                 break;
+            case AdvanceOn.Found when step.Target is null:
+                yield return "it advances when its target is found, so it needs a \"target\".";
+                break;
             case AdvanceOn.TabSelected when step.Target?.Kind != TargetKind.Tab:
                 yield return "it advances when a tab is selected, so its target has to be a tab.";
                 break;
@@ -76,7 +79,7 @@ internal static class TutorialRules
 
     private static IEnumerable<string> BrokenBy(Target target)
     {
-        if (string.IsNullOrWhiteSpace(target.Window))
+        if (string.IsNullOrWhiteSpace(target.Window) && target.Kind != TargetKind.Mark)
         {
             yield return "its target needs a \"window\": the name the window is made with.";
         }
@@ -95,11 +98,19 @@ internal static class TutorialRules
             case TargetKind.Region when target.Region is null:
                 yield return "a region target needs a \"region\".";
                 break;
+            case TargetKind.Mark when string.IsNullOrWhiteSpace(target.Mark):
+                yield return "a mark target needs \"mark\": the name the plugin marks the control with.";
+                break;
         }
 
         if (target.Region is { Width: <= 0f } or { Height: <= 0f })
         {
             yield return "its region needs a \"width\" and a \"height\" above zero.";
+        }
+
+        foreach (var problem in target.Or is { } other ? BrokenBy(other) : [])
+        {
+            yield return problem;
         }
     }
 }

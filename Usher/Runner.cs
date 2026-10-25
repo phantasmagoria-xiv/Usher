@@ -5,9 +5,9 @@ using Usher.Tutorials;
 namespace Usher;
 
 // The tutorial being shown, if any: which step it is on, where that step's target is this frame, and when to move on.
-internal sealed class Runner(TutorialLibrary library, ProgressStore progress)
+internal sealed class Runner(TutorialLibrary library, ProgressStore progress, MarkBook marks)
 {
-    private readonly TargetFinder finder = new();
+    private readonly TargetFinder finder = new(marks);
     private readonly ClickWatch clicks = new();
     private Signals? atStart;
 
@@ -17,6 +17,9 @@ internal sealed class Runner(TutorialLibrary library, ProgressStore progress)
 
     // True while the step will move on by itself once the player does what it asks.
     public bool Waits => Running is { } running && atStart is { } then && AdvanceRules.Waits(running.Step.Advance.On, then);
+
+    // True when what the step waits for had been done before it began, so there is only Next to press.
+    public bool IsDoneAlready => Running is { } running && atStart is { } then && AdvanceRules.IsDoneAlready(running.Step.Advance.On, then);
 
     public bool Start(string id, bool whereLeft = false)
     {
@@ -68,7 +71,7 @@ internal sealed class Runner(TutorialLibrary library, ProgressStore progress)
         var step = running.Step;
         Sighting = step.Target is { } target ? finder.Find(target) : Sighting.Nowhere;
         var watched = step.Advance.Window ?? step.Target?.Window;
-        var now = new Signals(watched is not null && TargetFinder.IsShown(watched), Sighting.IsSelected, clicks.Clicked(Sighting));
+        var now = new Signals(watched is not null && TargetFinder.IsShown(watched), Sighting.IsSelected, clicks.Clicked(Sighting), Sighting is { Box: not null, Certainty: Certainty.Exact });
         atStart ??= now with { Clicked = false };
         if (AdvanceRules.ShouldAdvance(step.Advance.On, atStart.Value, now))
         {
