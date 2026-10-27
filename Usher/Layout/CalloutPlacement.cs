@@ -17,7 +17,9 @@ internal readonly record struct Placed(Vector2 Corner, Side Side);
 
 internal static class CalloutPlacement
 {
-    public static Placed Place(Box? target, Vector2 card, Box screen, Placement wanted, float gap)
+    // The room is the window the target is in. A callout right next to a small target would sit on top of the rest of
+    // that window, so it also tries standing clear of the whole window, level with the target.
+    public static Placed Place(Box? target, Box? room, Vector2 card, Box screen, Placement wanted, float gap)
     {
         if (target is not { } box)
         {
@@ -31,19 +33,31 @@ internal static class CalloutPlacement
             Placement.Right => [Side.Right, Side.Left, Side.Below, Side.Above],
             _ => [Side.Below, Side.Above, Side.Right, Side.Left],
         };
+        var around = room ?? box;
+        var places = order.Select(side => (Side: side, Card: Beside(box, box, card, side, gap, screen)))
+            .Concat(order.Select(side => (Side: side, Card: Beside(box, around, card, side, gap, screen))))
+            .Where(place => !place.Card.Overlaps(box))
+            .ToArray();
+        if (places.Length == 0)
+        {
+            // With no room on any side the callout has to cover part of the target, so it takes the side that covers least.
+            var roomiest = order.MaxBy(side => RoomOn(box, screen, side));
+            return new(Beside(box, box, card, roomiest, gap, screen).Min, roomiest);
+        }
 
-        // With no room on any side the callout has to cover part of the target, so it takes the side that covers least.
-        var side = order.Where(side => RoomOn(box, screen, side) >= Along(card, side) + gap)
-            .DefaultIfEmpty(order.MaxBy(side => RoomOn(box, screen, side)))
+        // The side the file asks for is kept when it fits at all. Otherwise the place that hides least of the window
+        // wins, and the nearest of those that hide about as little.
+        var asked = places.Where(place => wanted != Placement.Auto && place.Side == order[0]).ToArray();
+        var best = (asked.Length > 0 ? asked : places)
+            .OrderBy(place => MathF.Round(place.Card.Within(around).Area / (card.X * card.Y) * 10f))
+            .ThenBy(place => Vector2.Distance(place.Card.Centre, box.Centre))
             .First();
-        return new(Box.At(Beside(box, card, side, gap), card).MovedInto(screen).Min, side);
+        return new(best.Card.Min, best.Side);
     }
 
     // With nothing to point at, the callout waits low in the middle, clear of most windows.
     private static Vector2 Resting(Vector2 card, Box screen) =>
         new(screen.Centre.X - (card.X / 2f), screen.Min.Y + (screen.Size.Y * 0.7f) - (card.Y / 2f));
-
-    private static float Along(Vector2 card, Side side) => side is Side.Above or Side.Below ? card.Y : card.X;
 
     private static float RoomOn(Box box, Box screen, Side side) => side switch
     {
@@ -53,11 +67,16 @@ internal static class CalloutPlacement
         _ => screen.Max.X - box.Max.X,
     };
 
-    private static Vector2 Beside(Box box, Vector2 card, Side side, float gap) => side switch
+    // Level with the target, and past the edge of whatever it has to clear. Slid back onto the screen if it falls off.
+    private static Box Beside(Box box, Box clear, Vector2 card, Side side, float gap, Box screen)
     {
-        Side.Above => new(box.Centre.X - (card.X / 2f), box.Min.Y - gap - card.Y),
-        Side.Below => new(box.Centre.X - (card.X / 2f), box.Max.Y + gap),
-        Side.Left => new(box.Min.X - gap - card.X, box.Centre.Y - (card.Y / 2f)),
-        _ => new(box.Max.X + gap, box.Centre.Y - (card.Y / 2f)),
-    };
+        var corner = side switch
+        {
+            Side.Above => new Vector2(box.Centre.X - (card.X / 2f), clear.Min.Y - gap - card.Y),
+            Side.Below => new Vector2(box.Centre.X - (card.X / 2f), clear.Max.Y + gap),
+            Side.Left => new Vector2(clear.Min.X - gap - card.X, box.Centre.Y - (card.Y / 2f)),
+            _ => new Vector2(clear.Max.X + gap, box.Centre.Y - (card.Y / 2f)),
+        };
+        return Box.At(corner, card).MovedInto(screen);
+    }
 }

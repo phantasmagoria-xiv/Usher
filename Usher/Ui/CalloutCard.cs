@@ -25,7 +25,7 @@ internal sealed class CalloutCard(string name, Runner runner)
     public Placed Draw(Progression running, Sighting sighting, Box screen)
     {
         var scale = ImGuiHelpers.GlobalScale;
-        var placed = CalloutPlacement.Place(sighting.Box, size, screen, running.Step.Placement, Gap * scale);
+        var placed = CalloutPlacement.Place(sighting.Box, sighting.Room, size, screen, running.Step.Placement, Gap * scale);
         ImGui.SetNextWindowPos(placed.Corner);
         using var rounding = ImRaii.PushStyle(ImGuiStyleVar.WindowRounding, 8f * scale);
         using var padding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(14f, 12f) * scale);
@@ -33,8 +33,12 @@ internal sealed class CalloutCard(string name, Runner runner)
         using var border = ImRaii.PushColor(ImGuiCol.Border, Ink.Accent);
         if (ImGui.Begin($"###usher-callout-{name}", Flags))
         {
-            // Nothing else keeps it above the window it is talking about.
-            ImGuiP.BringWindowToDisplayFront(ImGuiP.GetCurrentWindow());
+            // Nothing else keeps it above the window it is talking about. A menu or a list the player has open is left on top.
+            if (!ImGui.IsPopupOpen(string.Empty, ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel))
+            {
+                ImGuiP.BringWindowToDisplayFront(ImGuiP.GetCurrentWindow());
+            }
+
             DrawContents(running, sighting, scale);
             size = ImGui.GetWindowSize();
             Box = Box.At(ImGui.GetWindowPos(), size);
@@ -59,21 +63,28 @@ internal sealed class CalloutCard(string name, Runner runner)
             ImGui.TextUnformatted(step.Body);
         }
 
-        if (sighting.Missing is { } missing)
+        // Not on screen: the file's own words for that if it has any, and Usher's only when nothing can be lit at all.
+        var isThere = sighting.Missing is null && (sighting.Certainty != Certainty.Around || step.Target is null or { Kind: TargetKind.Window });
+        if (!isThere && (step.IfMissing ?? sighting.Missing) is { } missing)
         {
             ImGui.Spacing();
             ImGui.TextColored(Ink.Caution, missing);
         }
-        else if (sighting.Certainty == Certainty.Hint && step.Target is { Kind: TargetKind.Item, Region: null })
+        else if (isThere && sighting.Note is { } note)
         {
             ImGui.Spacing();
-            ImGui.TextColored(Ink.Muted, "It's somewhere in the lit area. Point at it and Usher will find it.");
+            ImGui.TextColored(Ink.Caution, note);
         }
 
         if (runner.Waits)
         {
             ImGui.Spacing();
             ImGui.TextColored(Ink.Muted, "This step moves on by itself once you've done it.");
+        }
+        else if (runner.IsDoneAlready)
+        {
+            ImGui.Spacing();
+            ImGui.TextColored(Ink.Good, "That's done already. Press Next.");
         }
 
         ImGui.PopTextWrapPos();

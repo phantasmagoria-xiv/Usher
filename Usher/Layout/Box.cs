@@ -11,6 +11,8 @@ internal readonly record struct Box(Vector2 Min, Vector2 Max)
 
     public bool IsEmpty => Max.X <= Min.X || Max.Y <= Min.Y;
 
+    public float Area => IsEmpty ? 0f : Size.X * Size.Y;
+
     public static Box At(Vector2 corner, Vector2 size) => new(corner, corner + size);
 
     public Box Grown(float by) => new(Min - new Vector2(by), Max + new Vector2(by));
@@ -19,7 +21,7 @@ internal readonly record struct Box(Vector2 Min, Vector2 Max)
 
     public bool Contains(Vector2 point) => point.X >= Min.X && point.X < Max.X && point.Y >= Min.Y && point.Y < Max.Y;
 
-    public Box Including(Vector2 point) => new(Vector2.Min(Min, point), Vector2.Max(Max, point));
+    public bool Overlaps(Box other) => !Within(other).IsEmpty;
 
     // The part of this box that is inside the other. Empty when they don't touch.
     public Box Within(Box other) => new(Vector2.Max(Min, other.Min), Vector2.Min(Max, other.Max));
