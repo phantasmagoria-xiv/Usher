@@ -4,8 +4,9 @@ Usher is a small library for Dalamud plugins that walks a player through a plugi
 
 - Tutorials are JSON files, shipped with the plugin. No code per tutorial.
 - Windows and tabs are found by name, with no change to the plugin.
-- Buttons and other controls are found by their ImGui ID, or by a region of the window.
+- Buttons and other controls are found by a mark: one call after the control is drawn.
 - A step moves on with Next, or by itself when the player clicks the target, opens a window or picks a tab.
+- A step can say what to show when its control is not on screen, and fall back to another target.
 - Progress is remembered, and a ready-made list lets players start, continue or repeat a tutorial.
 
 ## Requirements
@@ -34,6 +35,7 @@ pluginInterface.UiBuilder.Draw += usher.Draw;
 
 usher.Start("myplugin.first-steps");   // run one
 usher.DrawList();                      // or draw the list inside a window of your own
+usher.Mark("Save");                    // straight after drawing a control, to give it a name
 ```
 
 Call `usher.Dispose()` on the way out.
@@ -53,16 +55,17 @@ Call `usher.Dispose()` on the way out.
       "advance": { "on": "windowOpens" }
     },
     {
-      "title": "The Account tab",
-      "body": "Click the Account tab.",
-      "target": { "kind": "tab", "window": "###myplugin-settings", "tab": "Account" },
-      "advance": { "on": "tabSelected" }
+      "title": "Save",
+      "body": "This keeps your changes.",
+      "target": { "kind": "mark", "mark": "Save" },
+      "ifMissing": "Nothing has changed yet, so there is nothing to save. Press Next.",
+      "advance": { "on": "click" }
     }
   ]
 }
 ```
 
-A target is a `window`, a `tab`, an `item` or a `region`. A step advances on `next`, `click`, `windowOpens`, `windowCloses` or `tabSelected`. `samples\phantasmagoria.first-steps.json` is a real file, and the Inspect tick box in the list shows the names and IDs under the mouse while you write one.
+A target is a `window`, a `tab`, a `mark`, an `item` or a `region`. A step advances on `next`, `click`, `windowOpens`, `windowCloses`, `tabSelected` or `found`. `samples\phantasmagoria.first-steps.json` is a real file, and the Inspect tick box in the list shows the names and IDs under the mouse while you write one.
 
 ## Building
 
