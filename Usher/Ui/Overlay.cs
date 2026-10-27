@@ -32,14 +32,18 @@ internal sealed class Overlay(Runner runner, CalloutCard card)
         var scale = ImGuiHelpers.GlobalScale;
         var canvas = ImGui.GetForegroundDrawList(viewport);
         var lit = target.Grown(RoomRoundTheTarget * scale).Within(screen);
-        foreach (var shade in Dimming.Around(screen, lit, card.Box))
+        // A menu or a list the player has opened would be shaded with everything else, so the shade waits until it closes.
+        if (!ImGui.IsPopupOpen(string.Empty, ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel))
         {
-            canvas.AddRectFilled(shade.Min, shade.Max, Ink.Packed(Ink.Shade));
+            foreach (var shade in Dimming.Around(screen, lit, card.Box))
+            {
+                canvas.AddRectFilled(shade.Min, shade.Max, Ink.Packed(Ink.Shade));
+            }
         }
 
-        // A place that is only a hint is drawn paler, so it doesn't claim more than is known.
+        // A place that is not exact is drawn paler, so it doesn't claim more than is known.
         var pulse = 0.5f + (0.5f * MathF.Sin((float)ImGui.GetTime() * 4f));
-        var colour = sighting.Certainty == Certainty.Hint ? Ink.Soft : Ink.Accent;
+        var colour = sighting.Certainty == Certainty.Exact ? Ink.Accent : Ink.Soft;
         canvas.AddRect(lit.Min, lit.Max, Ink.Packed(colour, 0.55f + (0.45f * pulse)), 6f * scale, ImDrawFlags.None, (2f + pulse) * scale);
         if (Arrow.Towards(lit, placed.Side, ArrowLength * scale, (3f + (ArrowTravel * pulse)) * scale) is { } arrow)
         {
