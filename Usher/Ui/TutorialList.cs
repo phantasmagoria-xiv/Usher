@@ -11,7 +11,49 @@ internal sealed class TutorialList(TutorialLibrary library, ProgressStore progre
     public void Draw()
     {
         using var id = ImRaii.PushId("usher-list");
-        if (ImGui.Button("Reload"))
+        var catalogue = library.Catalogue;
+        if (runner.Running is { } running)
+        {
+            if (ImGui.Button("Stop"))
+            {
+                runner.Stop();
+            }
+
+            ImGui.SameLine();
+            ImGui.TextColored(Ink.Accent, $"Showing {running.Tutorial.Title}, step {running.Index + 1} of {running.Count}");
+            ImGui.Separator();
+        }
+
+        if (catalogue.Tutorials.Count == 0)
+        {
+            ImGui.TextColored(Ink.Muted, "No tutorials found.");
+        }
+
+        // One plugin's tutorials need no heading to say whose they are.
+        var plugins = catalogue.Tutorials.GroupBy(tutorial => tutorial.Plugin, StringComparer.OrdinalIgnoreCase).ToArray();
+        foreach (var plugin in plugins)
+        {
+            if (plugins.Length > 1 && !ImGui.CollapsingHeader(plugin.Key, ImGuiTreeNodeFlags.DefaultOpen))
+            {
+                continue;
+            }
+
+            foreach (var tutorial in plugin)
+            {
+                DrawOne(tutorial);
+            }
+        }
+
+        ImGui.Spacing();
+        if (ImGui.CollapsingHeader(catalogue.Problems.Count > 0 ? $"For tutorial writers ({catalogue.Problems.Count} to fix)###writers" : "For tutorial writers###writers"))
+        {
+            DrawForWriters(catalogue);
+        }
+    }
+
+    private void DrawForWriters(Catalogue catalogue)
+    {
+        if (ImGui.Button("Reload the files"))
         {
             library.Reload();
         }
@@ -25,49 +67,13 @@ internal sealed class TutorialList(TutorialLibrary library, ProgressStore progre
 
         if (ImGui.IsItemHovered())
         {
-            ImGui.SetTooltip("For writing tutorial files: shows the window, tab and item ID under the mouse.");
+            ImGui.SetTooltip("Shows the window, tab, mark and item ID under the mouse.");
         }
 
-        if (runner.Running is { } running)
+        foreach (var problem in catalogue.Problems)
         {
-            ImGui.SameLine();
-            if (ImGui.Button("Stop"))
-            {
-                runner.Stop();
-            }
-
-            ImGui.SameLine();
-            ImGui.TextColored(Ink.Accent, $"Showing {running.Tutorial.Title}, step {running.Index + 1} of {running.Count}");
-        }
-
-        ImGui.Separator();
-        var catalogue = library.Catalogue;
-        if (catalogue.Tutorials.Count == 0)
-        {
-            ImGui.TextColored(Ink.Muted, "No tutorials found.");
-        }
-
-        foreach (var plugin in catalogue.Tutorials.GroupBy(tutorial => tutorial.Plugin, StringComparer.OrdinalIgnoreCase))
-        {
-            if (!ImGui.CollapsingHeader(plugin.Key, ImGuiTreeNodeFlags.DefaultOpen))
-            {
-                continue;
-            }
-
-            foreach (var tutorial in plugin)
-            {
-                DrawOne(tutorial);
-            }
-        }
-
-        if (catalogue.Problems.Count > 0 && ImGui.CollapsingHeader($"Files with problems ({catalogue.Problems.Count})###problems", ImGuiTreeNodeFlags.DefaultOpen))
-        {
-            foreach (var problem in catalogue.Problems)
-            {
-                ImGui.TextColored(Ink.Caution, problem.FileName);
-                ImGui.SameLine();
-                ImGui.TextWrapped(problem.Text);
-            }
+            ImGui.TextColored(Ink.Caution, problem.FileName);
+            ImGui.TextWrapped(problem.Text);
         }
     }
 
@@ -76,7 +82,26 @@ internal sealed class TutorialList(TutorialLibrary library, ProgressStore progre
         using var id = ImRaii.PushId(tutorial.Id);
         var finished = progress.Current.HasFinished(tutorial.Id);
         var stop = progress.Current.StopOf(tutorial.Id);
-        if (stop is not null && !finished)
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted(tutorial.Title);
+        // The buttons keep to the right edge, so the titles line up whatever each one offers.
+        var again = finished || stop is not null ? "Start again" : "Start";
+        var resumes = stop is not null && !finished;
+        var style = ImGui.GetStyle();
+        var width = Width(again) + (resumes ? Width("Continue") + style.ItemSpacing.X : 0f);
+        var buttonsAt = ImGui.GetWindowContentRegionMax().X - width;
+
+        // In a narrow window a long title leaves no room for how far along it is, and the buttons say enough.
+        var state = finished ? "done" : stop is { } index ? $"stopped at step {index + 1} of {tutorial.Steps.Count}" : $"{tutorial.Steps.Count} steps";
+        ImGui.SameLine();
+        if (ImGui.GetCursorPosX() + ImGui.CalcTextSize(state).X + style.ItemSpacing.X <= buttonsAt)
+        {
+            ImGui.TextColored(finished ? Ink.Good : Ink.Muted, state);
+            ImGui.SameLine();
+        }
+
+        ImGui.SetCursorPosX(MathF.Max(ImGui.GetCursorPosX(), buttonsAt));
+        if (resumes)
         {
             if (ImGui.Button("Continue"))
             {
@@ -86,21 +111,19 @@ internal sealed class TutorialList(TutorialLibrary library, ProgressStore progre
             ImGui.SameLine();
         }
 
-        if (ImGui.Button(finished || stop is not null ? "Restart" : "Start"))
+        if (ImGui.Button(again))
         {
             runner.Start(tutorial.Id);
         }
 
-        ImGui.SameLine();
-        ImGui.TextUnformatted(tutorial.Title);
-        ImGui.SameLine();
-        ImGui.TextColored(
-            finished ? Ink.Good : Ink.Muted,
-            finished ? "finished" : stop is { } index ? $"stopped at step {index + 1} of {tutorial.Steps.Count}" : $"{tutorial.Steps.Count} steps");
         if (!string.IsNullOrWhiteSpace(tutorial.Description))
         {
             using var colour = ImRaii.PushColor(ImGuiCol.Text, Ink.Muted);
             ImGui.TextWrapped(tutorial.Description);
         }
+
+        ImGui.Spacing();
+
+        float Width(string label) => ImGui.CalcTextSize(label).X + (style.FramePadding.X * 2f);
     }
 }
